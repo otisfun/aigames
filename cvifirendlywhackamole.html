@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Switch-Accessible Whack-a-Mole</title>
+  <style>
+    :root {
+      --bg-color: #e8f5e9;
+      --surface-color: #ffffff;
+      --text-color: #1b2e1e;
+      --muted-text: #4a634e;
+      --accent-color: #2e7d32;
+      --accent-hover: #1b5e20;
+      --hole-bg: #5d4037;
+      --hole-rim: #3e2723;
+      --grass-card: #c8e6c9;
+      --scan-color: #ff9800;
+      --scan-shadow: 0 0 0 5px #ffffff, 0 0 22px rgba(255, 152, 0, 0.75);
+      --mole-fur: #8d6e63;
+      --mole-nose: #f48fb1;
+      --gold-mole: #ffd54f;
+      --border-radius: 20px;
+    }
+
+    /* CVI Friendly High-Contrast, Low-Clutter Mode */
+    body.cvi-mode {
+      --bg-color: #000000;
+      --surface-color: #000000;
+      --text-color: #ffffff;
+      --muted-text: #ffff00;
+      --accent-color: #000000;
+      --hole-bg: #000000;
+      --hole-rim: #ffffff;
+      --grass-card: #000000;
+      --scan-color: #00ffff;
+      --scan-shadow: 0 0 0 4px #000000, 0 0 28px rgba(0, 255, 255, 0.9);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: background-color 0.2s ease;
+    }
+
+    body.cvi-mode * {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 22px;
+      background: var(--surface-color);
+      padding: 28px;
+      border-radius: var(--border-radius);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+      border: 3px solid transparent;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    body.cvi-mode .screen {
+      box-shadow: none;
+      border: 4px solid #ffffff;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px 0;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 1.1rem;
+      color: var(--muted-text);
+      font-weight: 600;
+    }
+
+    body.cvi-mode .subtitle {
+      display: none;
+    }
+
+    .switch-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      padding: 12px 18px;
+      background: rgba(0, 0, 0, 0.06);
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    body.cvi-mode .switch-legend {
+      background: #000000;
+      border: 3px solid #ffff00;
+      color: #ffff00;
+    }
+
+    .key-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: var(--text-color);
+      color: var(--surface-color);
+      margin-right: 6px;
+      font-family: monospace;
+      font-size: 1.05rem;
+    }
+
+    body.cvi-mode .key-badge {
+      background: #ffff00;
+      color: #000000;
+    }
+
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin: 0 0 10px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .settings-grid,
+    .levels-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .settings-grid {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .levels-grid {
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    }
+
+    button.scannable {
+      appearance: none;
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 16px;
+      padding: 18px 20px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      border: 3px solid #b0bec5;
+      background: #f5f7f6;
+      color: var(--text-color);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+      outline: none;
+    }
+
+    body.cvi-mode button.scannable {
+      background: #000000;
+      color: #ffffff;
+      border: 4px solid #ffffff;
+    }
+
+    button.scannable.toggle-on {
+      background: #dcedc8;
+      border-color: #558b2f;
+    }
+
+    body.cvi-mode button.scannable.toggle-on {
+      background: #000000;
+      border-color: #00ff66;
+      color: #00ff66;
+    }
+
+    .level-btn {
+      background: var(--grass-card) !important;
+      border-color: #66bb6a !important;
+      min-height: 120px;
+    }
+
+    body.cvi-mode .level-btn {
+      background: #000000 !important;
+      border-color: #ffffff !important;
+    }
+
+    .level-desc {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted-text);
+    }
+
+    body.cvi-mode .level-desc {
+      color: #ffff00;
+    }
+
+    .status-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      background: rgba(0, 0, 0, 0.12);
+    }
+
+    body.cvi-mode .status-pill {
+      background: #222222;
+      border: 2px solid currentColor;
+    }
+
+    /* Prominent Switch Scan Highlight */
+    .scannable.scan-focused {
+      border-color: var(--scan-color) !important;
+      box-shadow: var(--scan-shadow) !important;
+      transform: scale(1.03);
+      z-index: 5;
+    }
+
+    body.cvi-mode .scannable.scan-focused {
+      border-width: 8px !important;
+      transform: scale(1.02);
+    }
+
+    /* HUD */
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--grass-card);
+      border-radius: 16px;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    body.cvi-mode .hud {
+      background: #000000;
+      border: 4px solid #ffffff;
+    }
+
+    .hud-stat span {
+      color: var(--accent-color);
+      font-size: 1.45rem;
+    }
+
+    body.cvi-mode .hud-stat span {
+      color: #ffff00;
+    }
+
+    /* Game Board */
+    .game-grid {
+      display: grid;
+      gap: 20px;
+      margin: 6px 0;
+    }
+
+    .game-grid.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .game-grid.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .hole-btn {
+      min-height: 155px;
+      background: #a5d6a7 !important;
+      border: 4px solid #4caf50 !important;
+      border-radius: 22px !important;
+      padding: 14px !important;
+      overflow: hidden;
+    }
+
+    body.cvi-mode .hole-btn {
+      background: #000000 !important;
+      border: 4px solid #666666 !important;
+      min-height: 165px;
+    }
+
+    .hole-number {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      background: rgba(255, 255, 255, 0.85);
+      color: #1b2e1e;
+      padding: 2px 10px;
+      border-radius: 999px;
+      z-index: 2;
+    }
+
+    body.cvi-mode .hole-number {
+      background: #000000;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      font-size: 1.35rem;
+    }
+
+    /* Standard Dirt Pit */
+    .pit {
+      width: 112px;
+      height: 54px;
+      background: var(--hole-bg);
+      border: 5px solid var(--hole-rim);
+      border-radius: 50%;
+      position: relative;
+      margin-top: 44px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    body.cvi-mode .pit {
+      width: 110px;
+      height: 110px;
+      margin-top: 10px;
+      background: #000000;
+      border: 4px dashed #555555;
+      align-items: center;
+    }
+
+    /* Standard Mole */
+    .mole-graphic {
+      width: 84px;
+      height: 84px;
+      position: absolute;
+      bottom: 10px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hole-btn.has-mole .mole-graphic {
+      display: flex;
+      animation: popUp 0.16s ease-out;
+    }
+
+    @keyframes popUp {
+      from { transform: translateY(30px) scale(0.7); }
+      to { transform: translateY(0) scale(1); }
+    }
+
+    .mole-body {
+      width: 78px;
+      height: 78px;
+      background: var(--mole-fur);
+      border: 4px solid #4e342e;
+      border-radius: 48% 48% 38% 38%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hole-btn.golden .mole-body {
+      background: var(--gold-mole);
+      border-color: #f57f17;
+    }
+
+    .mole-eyes {
+      display: flex;
+      gap: 18px;
+      margin-bottom: 6px;
+    }
+
+    .mole-eye {
+      width: 11px;
+      height: 11px;
+      background: #1a1a1a;
+      border-radius: 50%;
+    }
+
+    .mole-nose {
+      width: 18px;
+      height: 13px;
+      background: var(--mole-nose);
+      border-radius: 50%;
+    }
+
+    /* CVI Mode High-Contrast Target Mole */
+    body.cvi-mode .pit {
+      border-color: #555555;
+    }
+
+    body.cvi-mode .mole-graphic {
+      position: static;
+      width: 100px;
+      height: 100px;
+    }
+
+    body.cvi-mode .mole-body {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: #ffe600; /* Vivid Yellow on Black */
+      border: 5px solid #ffffff;
+    }
+
+    body.cvi-mode .hole-btn.golden .mole-body {
+      background: #ff2a2a; /* Vivid Red for Golden Mole */
+      border: 5px solid #ffff00;
+    }
+
+    body.cvi-mode .mole-eye {
+      width: 15px;
+      height: 15px;
+      background: #000000;
+    }
+
+    body.cvi-mode .mole-nose {
+      width: 24px;
+      height: 14px;
+      background: #000000;
+    }
+
+    .hit-feedback {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      padding: 2px 10px;
+      border-radius: 10px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hit-feedback.show-hit {
+      opacity: 1;
+      background: #ffeb3b;
+      color: #000000;
+    }
+
+    .hit-feedback.show-miss {
+      opacity: 1;
+      background: #ef5350;
+      color: #ffffff;
+    }
+
+    .game-footer {
+      display: flex;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .secondary-btn {
+      min-width: 220px;
+    }
+
+    .primary-btn {
+      background: var(--accent-color) !important;
+      color: #ffffff !important;
+      border-color: #1b5e20 !important;
+    }
+
+    body.cvi-mode .primary-btn {
+      background: #000000 !important;
+      color: #ffff00 !important;
+      border-color: #ffff00 !important;
+    }
+
+    .results-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      text-align: center;
+    }
+
+    .result-card {
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--grass-card);
+      font-weight: 700;
+    }
+
+    body.cvi-mode .result-card {
+      background: #000000;
+      border: 3px solid #ffffff;
+    }
+
+    .result-value {
+      font-size: 2rem;
+      font-weight: 900;
+      margin-top: 4px;
+    }
+
+    body.cvi-mode .result-value {
+      color: #ffe600;
+    }
+
+    .gameover-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    @media (max-width: 600px) {
+      .game-grid.cols-3 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .hole-btn {
+        min-height: 130px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Persistent Switch Control Banner -->
+    <div class="switch-legend" aria-hidden="true">
+      <div><span class="key-badge">SPACE</span> Move / Scan Next</div>
+      <div><span class="key-badge">ENTER</span> Select / Whack</div>
+    </div>
+
+    <!-- MAIN MENU SCREEN -->
+    <section id="menu-screen" class="screen active" aria-label="Main Menu">
+      <header>
+        <h1>Switch Whack-a-Mole</h1>
+        <p class="subtitle">Accessible two-switch scanning game with CVI &amp; Auditory support</p>
+      </header>
+
+      <div>
+        <h2 class="section-title">Accessibility Options</h2>
+        <div class="settings-grid">
+          <button
+            id="btn-cvi"
+            class="scannable"
+            type="button"
+            data-scan-label="CVI Friendly Mode: Off"
+          >
+            <span>CVI Friendly Mode</span>
+            <span class="status-pill" id="cvi-status">OFF</span>
+          </button>
+
+          <button
+            id="btn-auditory"
+            class="scannable"
+            type="button"
+            data-scan-label="Auditory Scanning: Off"
+          >
+            <span>Auditory Scanning</span>
+            <span class="status-pill" id="auditory-status">OFF</span>
+          </button>
+
+          <button
+            id="btn-sfx"
+            class="scannable toggle-on"
+            type="button"
+            data-scan-label="Sound Effects: On"
+          >
+            <span>Sound Effects</span>
+            <span class="status-pill" id="sfx-status">ON</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="section-title">Choose a Level</h2>
+        <div class="levels-grid">
+          <button
+            class="scannable level-btn"
+            type="button"
+            data-level="1"
+            data-scan-label="Level 1, Easy. 4 holes, slow pace."
+          >
+            <span>Level 1: Easy</span>
+            <span class="level-desc">4 Holes • Slow &amp; Gentle</span>
+          </button>
+
+          <button
+            class="scannable level-btn"
+            type="button"
+            data-level="2"
+            data-scan-label="Level 2, Medium. 6 holes, medium pace."
+          >
+            <span>Level 2: Medium</span>
+            <span class="level-desc">6 Holes • Moderate Pace</span>
+          </button>
+
+          <button
+            class="scannable level-btn"
+            type="button"
+            data-level="3"
+            data-scan-label="Level 3, Hard. 9 holes, fast pace with golden moles."
+          >
+            <span>Level 3: Hard</span>
+            <span class="level-desc">9 Holes • Fast + Golden Moles</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY SCREEN -->
+    <section id="game-screen" class="screen" aria-label="Game Board">
+      <div class="hud">
+        <div class="hud-stat">Level: <span id="hud-level">1</span></div>
+        <div class="hud-stat">Score: <span id="hud-score">0</span></div>
+        <div class="hud-stat">Time: <span id="hud-time">45</span>s</div>
+      </div>
+
+      <div id="game-grid" class="game-grid cols-2"></div>
+
+      <div class="game-footer">
+        <button
+          id="btn-exit-game"
+          class="scannable secondary-btn"
+          type="button"
+          data-scan-label="Exit to Main Menu"
+        >
+          Exit to Main Menu
+        </button>
+      </div>
+    </section>
+
+    <!-- GAME OVER SCREEN -->
+    <section id="gameover-screen" class="screen" aria-label="Game Over">
+      <header>
+        <h1 id="gameover-heading">Great Job!</h1>
+        <p class="subtitle">Round Complete</p>
+      </header>
+
+      <div class="results-box">
+        <div class="result-card">
+          <div>Final Score</div>
+          <div class="result-value" id="final-score">0</div>
+        </div>
+        <div class="result-card">
+          <div>Moles Whacked</div>
+          <div class="result-value" id="final-hits">0</div>
+        </div>
+        <div class="result-card">
+          <div>Best (Level <span id="best-level-num">1</span>)</div>
+          <div class="result-value" id="final-best">0</div>
+        </div>
+      </div>
+
+      <div class="gameover-actions">
+        <button
+          id="btn-play-again"
+          class="scannable primary-btn secondary-btn"
+          type="button"
+          data-scan-label="Play Again"
+        >
+          Play Again
+        </button>
+        <button
+          id="btn-back-menu"
+          class="scannable secondary-btn"
+          type="button"
+          data-scan-label="Choose Level, Main Menu"
+        >
+          Main Menu
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      // =========================================================
+      // 1. CONFIGURATION & STATE
+      // =========================================================
+      const LEVELS = {
+        1: {
+          name: "Level 1 Easy",
+          holes: 4,
+          cols: 2,
+          duration: 45,
+          stayMs: 9000,      // Very generous time for switch scanning
+          respawnMin: 900,
+          respawnMax: 1400,
+          maxMoles: 1,
+          goldenChance: 0
+        },
+        2: {
+          name: "Level 2 Medium",
+          holes: 6,
+          cols: 3,
+          duration: 50,
+          stayMs: 5500,
+          respawnMin: 700,
+          respawnMax: 1200,
+          maxMoles: 1,
+          goldenChance: 0
+        },
+        3: {
+          name: "Level 3 Hard",
+          holes: 9,
+          cols: 3,
+          duration: 60,
+          stayMs: 4500,
+          respawnMin: 500,
+          respawnMax: 1000,
+          maxMoles: 2,
+          goldenChance: 0.22
+        }
+      };
+
+      const settings = {
+        cviMode: false,
+        auditoryScanning: false,
+        soundEffects: true
+      };
+
+      let activeScreenId = "menu-screen";
+      let scannables = [];
+      let scanIndex = 0;
+
+      // Gameplay State
+      let currentLevel = 1;
+      let isPlaying = false;
+      let score = 0;
+      let hits = 0;
+      let timeLeft = 45;
+      let holes = [];
+      let lastMoleHole = -1;
+      let countdownId = null;
+      let spawnTimerId = null;
+
+      // DOM References
+      const menuScreen = document.getElementById("menu-screen");
+      const gameScreen = document.getElementById("game-screen");
+      const gameoverScreen = document.getElementById("gameover-screen");
+
+      const btnCvi = document.getElementById("btn-cvi");
+      const btnAuditory = document.getElementById("btn-auditory");
+      const btnSfx = document.getElementById("btn-sfx");
+      const cviStatus = document.getElementById("cvi-status");
+      const auditoryStatus = document.getElementById("auditory-status");
+      const sfxStatus = document.getElementById("sfx-status");
+
+      const gameGrid = document.getElementById("game-grid");
+      const hudLevel = document.getElementById("hud-level");
+      const hudScore = document.getElementById("hud-score");
+      const hudTime = document.getElementById("hud-time");
+      const btnExitGame = document.getElementById("btn-exit-game");
+
+      const finalScoreEl = document.getElementById("final-score");
+      const finalHitsEl = document.getElementById("final-hits");
+      const finalBestEl = document.getElementById("final-best");
+      const bestLevelNumEl = document.getElementById("best-level-num");
+      const btnPlayAgain = document.getElementById("btn-play-again");
+      const btnBackMenu = document.getElementById("btn-back-menu");
+
+      // =========================================================
+      // 2. AUDIO & AUDITORY SCANNING (Web Audio + SpeechSynthesis)
+      // =========================================================
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function playTone(freq, duration, type = "sine", volume = 0.14, delay = 0) {
+        if (!settings.soundEffects) return;
+        ensureAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      const sfx = {
+        scanTick: () => playTone(520, 0.05, "triangle", 0.08),
+        selectClick: () => playTone(700, 0.07, "sine", 0.11),
+        molePop: () => playTone(380, 0.11, "sine", 0.1),
+        whackHit: () => {
+          playTone(523.25, 0.09, "triangle", 0.16, 0);
+          playTone(783.99, 0.14, "triangle", 0.16, 0.07);
+        },
+        whackGold: () => {
+          playTone(659.25, 0.08, "triangle", 0.18, 0);
+          playTone(880, 0.08, "triangle", 0.18, 0.07);
+          playTone(1174.66, 0.16, "triangle", 0.18, 0.14);
+        },
+        whackMiss: () => playTone(170, 0.14, "sawtooth", 0.09),
+        gameOver: () => {
+          playTone(523.25, 0.12, "sine", 0.14, 0);
+          playTone(659.25, 0.12, "sine", 0.14, 0.12);
+          playTone(783.99, 0.24, "sine", 0.16, 0.24);
+        }
+      };
+
+      function speak(text) {
+        if (!settings.auditoryScanning) return;
+        if (!("speechSynthesis" in window)) return;
+
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1.08;
+        utterance.pitch = 1.0;
+        utterance.volume = 1.0;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      // =========================================================
+      // 3. SWITCH SCANNING MANAGER (SPACE = MOVE, ENTER = SELECT)
+      // =========================================================
+      function refreshScannables(resetIndex = true, announce = false) {
+        const currentScreen = document.getElementById(activeScreenId);
+        scannables = Array.from(currentScreen.querySelectorAll(".scannable"));
+        document.querySelectorAll(".scan-focused").forEach(el => el.classList.remove("scan-focused"));
+
+        if (scannables.length === 0) return;
+
+        if (resetIndex || scanIndex >= scannables.length) {
+          scanIndex = 0;
+        }
+        applyScanFocus(announce);
+      }
+
+      function applyScanFocus(shouldSpeak = true) {
+        scannables.forEach(el => el.classList.remove("scan-focused"));
+        const target = scannables[scanIndex];
+        if (!target) return;
+
+        target.classList.add("scan-focused");
+        target.scrollIntoView({ block: "nearest", behavior: settings.cviMode ? "auto" : "smooth" });
+
+        if (shouldSpeak && settings.auditoryScanning) {
+          const label = target.getAttribute("data-scan-label") || target.innerText;
+          speak(label);
+        }
+      }
+
+      function scanNext() {
+        if (scannables.length === 0) return;
+        scanIndex = (scanIndex + 1) % scannables.length;
+        sfx.scanTick();
+        applyScanFocus(true);
+      }
+
+      function scanPrev() {
+        if (scannables.length === 0) return;
+        scanIndex = (scanIndex - 1 + scannables.length) % scannables.length;
+        sfx.scanTick();
+        applyScanFocus(true);
+      }
+
+      function activateCurrent() {
+        const target = scannables[scanIndex];
+        if (!target) return;
+        target.click();
+      }
+
+      // Global Keyboard Listener for Switch Controls
+      window.addEventListener("keydown", (e) => {
+        // Ignore key-repeat for users who hold down switches longer
+        if (e.repeat) {
+          if (e.code === "Space" || e.code === "Enter") e.preventDefault();
+          return;
+        }
+
+        if (e.code === "Space") {
+          e.preventDefault();
+          ensureAudio();
+          scanNext();
+        } else if (e.code === "Enter") {
+          e.preventDefault();
+          ensureAudio();
+          activateCurrent();
+        } else if (e.code === "ArrowRight" || e.code === "ArrowDown") {
+          e.preventDefault();
+          ensureAudio();
+          scanNext();
+        } else if (e.code === "ArrowLeft" || e.code === "ArrowUp") {
+          e.preventDefault();
+          ensureAudio();
+          scanPrev();
+        }
+      });
+
+      // Prevent native Space keyup activation if a button briefly got browser focus
+      window.addEventListener("keyup", (e) => {
+        if (e.code === "Space" || e.code === "Enter") {
+          e.preventDefault();
+        }
+      });
+
+      // =========================================================
+      // 4. SCREEN & SETTINGS HANDLERS
+      // =========================================================
+      function showScreen(screenId, announcementPrefix = "") {
+        activeScreenId = screenId;
+        [menuScreen, gameScreen, gameoverScreen].forEach(sec => {
+          sec.classList.toggle("active", sec.id === screenId);
+        });
+        refreshScannables(true, false);
+
+        if (settings.auditoryScanning && scannables[0]) {
+          const firstLabel = scannables[0].getAttribute("data-scan-label");
+          speak(announcementPrefix ? `${announcementPrefix}. ${firstLabel}` : firstLabel);
+        }
+      }
+
+      function updateToggleUI(btn, statusEl, isOn, baseLabel) {
+        btn.classList.toggle("toggle-on", isOn);
+        statusEl.textContent = isOn ? "ON" : "OFF";
+        btn.setAttribute("data-scan-label", `${baseLabel}: ${isOn ? "On" : "Off"}`);
+      }
+
+      btnCvi.addEventListener("click", () => {
+        settings.cviMode = !settings.cviMode;
+        document.body.classList.toggle("cvi-mode", settings.cviMode);
+        updateToggleUI(btnCvi, cviStatus, settings.cviMode, "CVI Friendly Mode");
+        sfx.selectClick();
+        speak(`CVI Friendly Mode ${settings.cviMode ? "On" : "Off"}`);
+      });
+
+      btnAuditory.addEventListener("click", () => {
+        settings.auditoryScanning = !settings.auditoryScanning;
+        updateToggleUI(btnAuditory, auditoryStatus, settings.auditoryScanning, "Auditory Scanning");
+        sfx.selectClick();
+        if (settings.auditoryScanning) {
+          speak("Auditory Scanning On. Press Space to move, Enter to select.");
+        } else if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+      });
+
+      btnSfx.addEventListener("click", () => {
+        settings.soundEffects = !settings.soundEffects;
+        updateToggleUI(btnSfx, sfxStatus, settings.soundEffects, "Sound Effects");
+        if (settings.soundEffects) sfx.selectClick();
+        speak(`Sound Effects ${settings.soundEffects ? "On" : "Off"}`);
+      });
+
+      document.querySelectorAll(".level-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const level = parseInt(btn.getAttribute("data-level"), 10);
+          sfx.selectClick();
+          startGame(level);
+        });
+      });
+
+      btnExitGame.addEventListener("click", () => {
+        sfx.selectClick();
+        stopGameLoops();
+        showScreen("menu-screen", "Main Menu");
+      });
+
+      btnPlayAgain.addEventListener("click", () => {
+        sfx.selectClick();
+        startGame(currentLevel);
+      });
+
+      btnBackMenu.addEventListener("click", () => {
+        sfx.selectClick();
+        showScreen("menu-screen", "Main Menu");
+      });
+
+      // =========================================================
+      // 5. GAMEPLAY LOGIC
+      // =========================================================
+      function buildBoard(levelNum) {
+        const cfg = LEVELS[levelNum];
+        gameGrid.innerHTML = "";
+        gameGrid.className = `game-grid cols-${cfg.cols}`;
+        holes = [];
+
+        for (let i = 0; i < cfg.holes; i++) {
+          const holeNumber = i + 1;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "scannable hole-btn";
+          btn.setAttribute("data-scan-label", `Hole ${holeNumber}, Empty`);
+
+          btn.innerHTML = `
+            <span class="hole-number">${holeNumber}</span>
+            <span class="hit-feedback" aria-hidden="true"></span>
+            <div class="pit">
+              <div class="mole-graphic">
+                <div class="mole-body">
+                  <div class="mole-eyes">
+                    <span class="mole-eye"></span>
+                    <span class="mole-eye"></span>
+                  </div>
+                  <div class="mole-nose"></div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          btn.addEventListener("click", () => handleHoleWhack(i));
+          gameGrid.appendChild(btn);
+
+          holes.push({
+            index: i,
+            number: holeNumber,
+            el: btn,
+            feedbackEl: btn.querySelector(".hit-feedback"),
+            active: false,
+            golden: false,
+            hideTimeoutId: null,
+            feedbackTimeoutId: null
+          });
+        }
+      }
+
+      function startGame(levelNum) {
+        stopGameLoops();
+        currentLevel = levelNum;
+        const cfg = LEVELS[levelNum];
+
+        isPlaying = true;
+        score = 0;
+        hits = 0;
+        timeLeft = cfg.duration;
+        lastMoleHole = -1;
+
+        hudLevel.textContent = levelNum;
+        hudScore.textContent = "0";
+        hudTime.textContent = timeLeft;
+
+        buildBoard(levelNum);
+        showScreen("game-screen", `${cfg.name} started`);
+
+        // Countdown timer
+        countdownId = setInterval(() => {
+          timeLeft--;
+          hudTime.textContent = timeLeft;
+          if (timeLeft <= 0) {
+            endGame();
+          }
+        }, 1000);
+
+        // Spawn first mole promptly
+        scheduleSpawn(650);
+      }
+
+      function stopGameLoops() {
+        isPlaying = false;
+        clearInterval(countdownId);
+        clearTimeout(spawnTimerId);
+        holes.forEach(h => {
+          clearTimeout(h.hideTimeoutId);
+          clearTimeout(h.feedbackTimeoutId);
+        });
+      }
+
+      function randomBetween(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function scheduleSpawn(delayOverride = null) {
+        if (!isPlaying) return;
+        const cfg = LEVELS[currentLevel];
+        const delay = delayOverride !== null
+          ? delayOverride
+          : randomBetween(cfg.respawnMin, cfg.respawnMax);
+
+        clearTimeout(spawnTimerId);
+        spawnTimerId = setTimeout(() => {
+          spawnMole();
+        }, delay);
+      }
+
+      function setHoleActive(hole, active, golden = false) {
+        hole.active = active;
+        hole.golden = golden;
+        hole.el.classList.toggle("has-mole", active);
+        hole.el.classList.toggle("golden", active && golden);
+
+        if (active) {
+          const moleType = golden ? "Golden Mole!" : "Mole!";
+          hole.el.setAttribute("data-scan-label", `Hole ${hole.number}, ${moleType}`);
+        } else {
+          hole.el.setAttribute("data-scan-label", `Hole ${hole.number}, Empty`);
+        }
+      }
+
+      function spawnMole() {
+        if (!isPlaying) return;
+        const cfg = LEVELS[currentLevel];
+
+        const activeCount = holes.filter(h => h.active).length;
+        if (activeCount >= cfg.maxMoles) return;
+
+        let candidates = holes.filter(h => !h.active && h.index !== lastMoleHole);
+        if (candidates.length === 0) {
+          candidates = holes.filter(h => !h.active);
+        }
+        if (candidates.length === 0) return;
+
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        const isGolden = Math.random() < cfg.goldenChance;
+        lastMoleHole = chosen.index;
+
+        setHoleActive(chosen, true, isGolden);
+        sfx.molePop();
+
+        // If user's switch cursor is currently sitting on this hole, alert them immediately
+        if (settings.auditoryScanning && scannables[scanIndex] === chosen.el) {
+          speak(chosen.el.getAttribute("data-scan-label"));
+        }
+
+        chosen.hideTimeoutId = setTimeout(() => {
+          if (!isPlaying || !chosen.active) return;
+          setHoleActive(chosen, false, false);
+          scheduleSpawn();
+        }, cfg.stayMs);
+
+        // If level allows multiple moles, schedule an additional spawn
+        if (holes.filter(h => h.active).length < cfg.maxMoles) {
+          scheduleSpawn(randomBetween(900, 1500));
+        }
+      }
+
+      function showFeedback(hole, text, isHit) {
+        clearTimeout(hole.feedbackTimeoutId);
+        hole.feedbackEl.textContent = text;
+        hole.feedbackEl.className = `hit-feedback ${isHit ? "show-hit" : "show-miss"}`;
+        hole.feedbackTimeoutId = setTimeout(() => {
+          hole.feedbackEl.className = "hit-feedback";
+        }, 700);
+      }
+
+      function handleHoleWhack(index) {
+        if (!isPlaying) return;
+        const hole = holes[index];
+        if (!hole) return;
+
+        // Keep scan focus synced if player clicked with mouse/touch
+        const idxInScannables = scannables.indexOf(hole.el);
+        if (idxInScannables !== -1 && idxInScannables !== scanIndex) {
+          scanIndex = idxInScannables;
+          applyScanFocus(false);
+        }
+
+        if (hole.active) {
+          clearTimeout(hole.hideTimeoutId);
+          const pts = hole.golden ? 20 : 10;
+          const wasGolden = hole.golden;
+
+          setHoleActive(hole, false, false);
+          score += pts;
+          hits += 1;
+          hudScore.textContent = score;
+
+          showFeedback(hole, `+${pts}`, true);
+
+          if (wasGolden) {
+            sfx.whackGold();
+            speak(`Golden Mole! Plus ${pts}`);
+          } else {
+            sfx.whackHit();
+            speak(`Whack! Score ${score}`);
+          }
+
+          scheduleSpawn(randomBetween(500, 900));
+        } else {
+          sfx.whackMiss();
+          showFeedback(hole, "Empty", false);
+          speak("Empty");
+        }
+      }
+
+      function getHighScore(levelNum) {
+        try {
+          const val = localStorage.getItem(`switch_whack_best_l${levelNum}`);
+          return val ? parseInt(val, 10) : 0;
+        } catch {
+          return 0;
+        }
+      }
+
+      function saveHighScore(levelNum, newScore) {
+        try {
+          const prev = getHighScore(levelNum);
+          if (newScore > prev) {
+            localStorage.setItem(`switch_whack_best_l${levelNum}`, String(newScore));
+            return newScore;
+          }
+          return prev;
+        } catch {
+          return newScore;
+        }
+      }
+
+      function endGame() {
+        stopGameLoops();
+        const best = saveHighScore(currentLevel, score);
+
+        finalScoreEl.textContent = score;
+        finalHitsEl.textContent = hits;
+        bestLevelNumEl.textContent = currentLevel;
+        finalBestEl.textContent = best;
+
+        sfx.gameOver();
+        showScreen("gameover-screen", `Time is up! Final score ${score}, moles whacked ${hits}`);
+      }
+
+      // Initialize Menu Screen
+      refreshScannables(true, false);
+    })();
+  </script>
+</body>
+</html>
